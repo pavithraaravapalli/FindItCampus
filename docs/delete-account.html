@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account &amp; Data Deletion — FindIt Campus</title>
+  <style>
+    :root {
+      --orange: #E25E1D;
+      --navy: #1D2735;
+      --muted: #475569;
+      --bg: #FFFDF9;
+      --surface: #FFFFFF;
+      --border: #E5E7EB;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      border-bottom: 3px solid var(--orange);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+    }
+    .brand { font-size: 1.75rem; font-weight: 800; }
+    .brand span { color: var(--orange); }
+    .tagline { color: var(--muted); font-weight: 600; font-size: 0.95rem; margin-top: 4px; }
+    h1 { font-size: 1.55rem; margin: 14px 0 4px; }
+    h2 { font-size: 1.15rem; margin-top: 24px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin: 16px 0;
+    }
+    .placeholder {
+      background: #FFF3E0;
+      border: 1px dashed var(--orange);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    label { display: block; font-weight: 600; margin: 14px 0 6px; }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font: inherit;
+    }
+    button {
+      margin-top: 18px;
+      background: var(--orange);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #F1F5F9;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">FindIt <span>Campus</span></div>
+      <div class="tagline">Lost. Found. Reunited.</div>
+      <h1>Account &amp; Data Deletion Request</h1>
+    </header>
+
+    <div class="card">
+      <h2>Option 1: Immediate In-App Deletion (Self-Service)</h2>
+      <ol>
+        <li>Open <strong>FindIt Campus</strong> on your Android device and sign in.</li>
+        <li>Tap the <strong>Profile</strong> icon in the top-right bar of the Feed screen.</li>
+        <li>Tap <strong>Delete Account Permanently</strong>.</li>
+        <li>Enter your current password to reauthenticate and confirm deletion.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Option 2: Request Deletion Without the App</h2>
+      <p>
+        If you have uninstalled FindIt Campus or can no longer access the app, you can request account and data deletion directly using this form or by emailing
+        <span class="placeholder">[INSERT PRIVACY / SUPPORT EMAIL]</span> from your registered student email address.
+      </p>
+
+      <!--
+        NOTE FOR DEVELOPER BEFORE HOSTING:
+        Replace SUPPORT_EMAIL below with your real support email address, or connect this form
+        to an HTTPS Cloud Function endpoint after Firebase production deployment.
+      -->
+      <form id="deletionForm" onsubmit="return submitDeletionRequest(event)">
+        <label for="email">Registered Student Email</label>
+        <input id="email" type="email" required placeholder="student@lpu.in" />
+
+        <label for="scope">Deletion Scope</label>
+        <select id="scope">
+          <option value="full_account">Delete my entire account and all associated data</option>
+          <option value="reports_only">Delete only my submitted reports &amp; photos (keep account)</option>
+        </select>
+
+        <label for="notes">Additional Details (Optional)</label>
+        <textarea id="notes" rows="3" placeholder="Optional report titles or verification notes"></textarea>
+
+        <button type="submit">Prepare Deletion Request Email</button>
+      </form>
+      <div id="statusBox" class="status"></div>
+    </div>
+
+    <h2>What Data Is Deleted &amp; Retained</h2>
+    <ul>
+      <li><strong>Deleted Immediately / Upon Verification:</strong> Firebase Authentication account, Cloud Firestore profile (<code>users/{uid}</code>), all Lost &amp; Found reports you created (<code>items</code>), uploaded item images in Firebase Storage (<code>item_images/{uid}/</code>), private AI text embeddings (<code>itemEmbeddings</code>), and match records (<code>matches</code>) referencing your deleted items.</li>
+      <li><strong>Other Users' Data:</strong> Reports and images belonging to other students are never deleted.</li>
+      <li><strong>Retention Window:</strong> Requests submitted via email/web are processed within <span class="placeholder">[INSERT PROCESSING WINDOW, e.g., 7–14 days]</span> after verifying account ownership. Residual automated infrastructure logs (if any) expire according to standard Google Cloud/Firebase log retention policies.</li>
+    </ul>
+
+    <p><a href="privacy-policy.html">View FindIt Campus Privacy Policy</a></p>
+  </div>
+
+  <script>
+    const SUPPORT_EMAIL = "[INSERT PRIVACY / SUPPORT EMAIL]";
+    function submitDeletionRequest(event) {
+      event.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const scope = document.getElementById("scope").value;
+      const notes = document.getElementById("notes").value.trim();
+      const statusBox = document.getElementById("statusBox");
+
+      if (SUPPORT_EMAIL.includes("[INSERT")) {
+        statusBox.style.display = "block";
+        statusBox.textContent = "Configuration required: replace [INSERT PRIVACY / SUPPORT EMAIL] in delete-account.html before publishing.";
+        return false;
+      }
+
+      const subject = encodeURIComponent("FindIt Campus Account Deletion Request");
+      const body = encodeURIComponent(
+        "Registered Email: " + email + "\n" +
+        "Request Scope: " + scope + "\n" +
+        "Additional Notes: " + (notes || "None")
+      );
+      window.location.href = "mailto:" + SUPPORT_EMAIL + "?subject=" + subject + "&body=" + body;
+      statusBox.style.display = "block";
+      statusBox.textContent = "Your email client should open with a pre-filled deletion request to " + SUPPORT_EMAIL + ".";
+      return false;
+    }
+  </script>
+</body>
+</html>

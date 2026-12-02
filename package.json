@@ -1,0 +1,17 @@
+{
+  "name": "finditcampus",
+  "version": "1.0.0",
+  "description": "FindIt Campus is a modern native Android application built for the students, faculty, and security personnel of Lovely Professional University (LPU) to efficiently report, search, and recover lost and found belongings across the campus.",
+  "main": "index.js",
+  "scripts": {
+    "test": "mocha --timeout 10000 \"tests/**/*.test.mjs\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "mocha": "^12.0.3"
+  }
+}

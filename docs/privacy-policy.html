@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — FindIt Campus</title>
+  <style>
+    :root {
+      --orange: #E25E1D;
+      --navy: #1D2735;
+      --muted: #475569;
+      --bg: #FFFDF9;
+      --surface: #FFFFFF;
+      --border: #E5E7EB;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header {
+      border-bottom: 3px solid var(--orange);
+      padding-bottom: 18px;
+      margin-bottom: 28px;
+    }
+    .brand {
+      font-size: 1.75rem;
+      font-weight: 800;
+    }
+    .brand span { color: var(--orange); }
+    .tagline {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+    h1 { font-size: 1.6rem; margin: 16px 0 6px; }
+    h2 { font-size: 1.2rem; margin-top: 28px; color: var(--navy); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin: 16px 0;
+    }
+    .placeholder {
+      background: #FFF3E0;
+      border: 1px dashed var(--orange);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    ul { padding-left: 20px; }
+    li { margin: 6px 0; }
+    a { color: var(--orange); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">FindIt <span>Campus</span></div>
+      <div class="tagline">Lost. Found. Reunited.</div>
+      <h1>Privacy Policy</h1>
+      <p>Effective Date: <span class="placeholder">[INSERT EFFECTIVE DATE]</span></p>
+    </header>
+
+    <div class="card">
+      <p>
+        This Privacy Policy explains how <strong>FindIt Campus</strong> (operated by
+        <span class="placeholder">[INSERT DEVELOPER / ORGANIZATION NAME]</span>) collects,
+        uses, stores, and protects information when you use the FindIt Campus Android application.
+      </p>
+    </div>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account &amp; Profile Information:</strong> Full name, university/campus email address, Firebase Authentication user ID (UID), email verification status, and optional profile image URL (stored in Firebase Authentication and Cloud Firestore <code>users/{uid}</code>).</li>
+      <li><strong>Lost &amp; Found Report Content:</strong> Report type (Lost or Found), item title, description, category, reported date, status, campus location details (location ID, building/area name, and predefined campus coordinates), and report timestamps (stored in Cloud Firestore <code>items/{itemId}</code>).</li>
+      <li><strong>Item Photographs:</strong> Images you explicitly choose via Android Photo Picker to attach to a report (uploaded to Firebase Storage under <code>item_images/{ownerId}/</code>).</li>
+      <li><strong>AI Matching Metadata:</strong> Server-generated 768-dimensional semantic text embeddings derived strictly from report title, description, and category (stored privately in Cloud Firestore <code>itemEmbeddings/{itemId}</code>) and match records linking potential Lost and Found reports (stored in <code>matches/{matchId}</code>).</li>
+      <li><strong>Local Offline Cache:</strong> Report records (excluding private embeddings) cached locally on your device using Android Room SQLite for offline browsing and faster loading.</li>
+    </ul>
+
+    <h2>2. How We Use Information</h2>
+    <ul>
+      <li>Authenticate eligible campus users and enforce email verification.</li>
+      <li>Publish Lost and Found campus reports so students can search, filter, and review item details.</li>
+      <li>Generate AI-assisted match suggestions comparing active Lost and Found reports in the same category.</li>
+      <li>Maintain app security, prevent unauthorized edits or deletions, and clean up stale suggestions when items are recovered, archived, or deleted.</li>
+    </ul>
+    <p>
+      <strong>No Advertising or Data Selling:</strong> FindIt Campus does not include third-party ad SDKs and does not sell personal information.
+    </p>
+
+    <h2>3. Third-Party Services &amp; AI Processing</h2>
+    <ul>
+      <li><strong>Google Firebase:</strong> Used for authentication (Firebase Auth), database storage (Cloud Firestore), photo hosting (Firebase Storage), and backend triggers (Firebase Cloud Functions).</li>
+      <li><strong>Google Gemini API:</strong> Cloud Functions send only minimal report text (title, category, and description—not your email address, password, or item photographs) to Gemini's <code>gemini-embedding-001</code> model to compute text similarity embeddings for Lost/Found matching.</li>
+    </ul>
+
+    <h2>4. Data Visibility &amp; Security</h2>
+    <ul>
+      <li><strong>Private Profiles:</strong> Your <code>users/{uid}</code> profile is readable and editable only by your authenticated account.</li>
+      <li><strong>Campus Reports:</strong> Authenticated campus users can view Lost and Found reports in <code>items</code>. Personal email addresses and passwords are never written to public report documents.</li>
+      <li><strong>Private Embeddings &amp; Matches:</strong> <code>itemEmbeddings</code> is inaccessible to all mobile clients. Match suggestions in <code>matches</code> are readable only by the two participating report owners listed in <code>participantIds</code>.</li>
+    </ul>
+
+    <h2>5. Data Retention &amp; Account Deletion</h2>
+    <p>
+      Your profile, reports, and uploaded photos are retained while your account remains active or until you edit or delete them.
+      You can delete individual reports at any time or permanently delete your entire account in the app under
+      <strong>Student Profile &rarr; Delete Account Permanently</strong>, or submit a request via our
+      <a href="delete-account.html">Account Deletion Request page</a>.
+    </p>
+    <p>
+      Upon account deletion, your Firebase Authentication account, <code>users/{uid}</code> profile, your <code>items</code> reports, associated Storage photos, cached embeddings (<code>itemEmbeddings</code>), and match records referencing your deleted items are permanently deleted. Local offline Room records for your account on your device are also cleared during in-app deletion.
+    </p>
+
+    <h2>6. Children's Privacy</h2>
+    <p>
+      FindIt Campus is intended for university students, faculty, and campus staff and is not directed at children under 13.
+    </p>
+
+    <h2>7. Contact Information</h2>
+    <div class="card">
+      <p>
+        For privacy questions or data deletion requests, contact:<br />
+        Developer / Controller: <span class="placeholder">[INSERT DEVELOPER / ORGANIZATION NAME]</span><br />
+        Email: <span class="placeholder">[INSERT PRIVACY / SUPPORT EMAIL]</span><br />
+        Address: <span class="placeholder">[INSERT MAILING ADDRESS IF APPLICABLE]</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

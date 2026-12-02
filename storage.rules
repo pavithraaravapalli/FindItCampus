@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerId) {
+      return isAuthenticated()
+        && request.auth.uid == ownerId;
+    }
+
+    function isValidImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches(
+          'image/(jpeg|png|webp)'
+        );
+    }
+
+    match /item_images/{ownerId}/{fileName} {
+      allow read: if isAuthenticated();
+
+      allow create: if isOwner(ownerId)
+        && isValidImage();
+
+      allow update: if false;
+
+      allow delete: if isOwner(ownerId);
+    }
+
+    match /profile_images/{ownerId}/{fileName} {
+      allow read: if isAuthenticated();
+
+      allow create: if isOwner(ownerId)
+        && isValidImage();
+
+      allow update: if false;
+
+      allow delete: if isOwner(ownerId);
+    }
+  }
+}

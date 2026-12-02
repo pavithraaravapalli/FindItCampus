@@ -1,0 +1,11 @@
+name = "findit-campus-imagekit-upload"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "findit-campus-f5785"
+# Configure IMAGEKIT_URL_ENDPOINT via `wrangler vars` / dashboard or .dev.vars locally,
+# e.g. IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/<your_imagekit_id>"
+# Configure secrets via `npx wrangler secret put IMAGEKIT_PRIVATE_KEY`
+# (and optional `npx wrangler secret put IMAGEKIT_PUBLIC_KEY` if needed).

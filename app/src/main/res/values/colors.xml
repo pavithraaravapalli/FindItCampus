@@ -1,0 +1,10 @@
+<resources>
+    <color name="primary">#E65100</color>
+    <color name="primary_dark">#BF360C</color>
+    <color name="accent">#FF9800</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="splash_background">#FFFDF9</color>
+    <color name="splash_icon_background">#FFFDF9</color>
+    <color name="ic_launcher_background">#FFFDF9</color>
+</resources>

@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Item Photographs: /items/{itemId}/{fileName}
+    match /items/{itemId}/{fileName} {
+      // Authenticated students can view lost & found item images
+      allow read: if isAuthenticated();
+
+      // Only allow image uploads under 5 MB with image MIME types
+      allow write: if isAuthenticated()
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+
+      // Allow deletion when owner deletes the item or their account
+      allow delete: if isAuthenticated();
+    }
+  }
+}

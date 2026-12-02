@@ -1,0 +1,46 @@
+# Android build & local configuration
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+*.ap_
+*.apk
+*.aab
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Logs & Caches
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+firebase-debug.log*
+firebase-debug.*.log*
+.firebase/
+
+# Node & Cloudflare Worker
+node_modules/
+functions/lib/
+imagekit-upload-worker/.wrangler/
+imagekit-upload-worker/.dev.vars
+imagekit-upload-worker/.dev.vars.*
+
+# Release signing and secrets (never commit private credentials)
+*.jks
+*.keystore
+keystore.properties
+*firebase-adminsdk*.json
+service-account*.json
+*-service-account*.json
+
+# Dotenv environment variables
+.env
+.env.*
+
+# DataConnect
+.dataconnect

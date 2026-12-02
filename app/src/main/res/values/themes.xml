@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.FindItCampus" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.FindItCampus.Starting" parent="Theme.FindItCampus">
+        <item name="android:windowBackground">@drawable/splash_screen_background</item>
+    </style>
+</resources>

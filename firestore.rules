@@ -1,0 +1,486 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------
+    // AUTHENTICATION HELPERS
+    // -------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated()
+        && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.admin == true;
+    }
+
+    // -------------------------------
+    // ITEM VALIDATION HELPERS
+    // -------------------------------
+
+    function validCategory(category) {
+      return category in [
+        'ELECTRONICS',
+        'ID_CARDS',
+        'BOOKS_AND_NOTES',
+        'BAGS',
+        'CLOTHING',
+        'ACCESSORIES',
+        'KEYS',
+        'WALLETS',
+        'DOCUMENTS',
+        'OTHER'
+      ];
+    }
+
+    function validItemType(itemType) {
+      return itemType in ['LOST', 'FOUND'];
+    }
+
+    function validInitialStatus(status) {
+      return status == 'ACTIVE';
+    }
+
+    // Only valid owner-controlled transitions.
+    // Claimant transitions will be implemented
+    // later through a trusted backend workflow.
+
+    function validStatusTransition() {
+      let oldStatus = resource.data.status;
+      let newStatus = request.resource.data.status;
+
+      return (
+        oldStatus == 'ACTIVE'
+        && newStatus in ['RECOVERED', 'ARCHIVED']
+      ) || (
+        oldStatus == 'CLAIM_PENDING'
+        && newStatus in ['RECOVERED', 'ACTIVE']
+      ) || (
+        oldStatus == 'RECOVERED'
+        && newStatus == 'ARCHIVED'
+      );
+    }
+
+    function statusUnchangedOrValid() {
+      return request.resource.data.status == resource.data.status
+        || validStatusTransition();
+    }
+
+    // -------------------------------
+    // STUDENT PROFILES
+    // /users/{userId}
+    // -------------------------------
+
+    match /users/{userId} {
+
+      // Students can read their own profile.
+      allow read: if isOwner(userId);
+
+      // Create a profile with permitted fields only.
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'fullName',
+          'email',
+          'profileImageUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'email',
+          'profileImageUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Only profile information can be updated.
+      // UID, email and creation date remain immutable.
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'fullName',
+              'profileImageUrl',
+              'updatedAt'
+            ])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner(userId);
+
+      // Device FCM tokens owned exclusively by the signed-in student.
+      match /fcmTokens/{tokenId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['token', 'platform', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 0
+          && request.resource.data.token.size() <= 4096
+          && request.resource.data.platform == 'android'
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // Per-user notification delivery preferences.
+      match /preferences/{prefId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && prefId == 'notifications'
+          && request.resource.data.keys().hasAll([
+            'matchesEnabled',
+            'chatEnabled',
+            'claimsEnabled',
+            'statusEnabled',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'matchesEnabled',
+            'chatEnabled',
+            'claimsEnabled',
+            'statusEnabled',
+            'updatedAt'
+          ])
+          && request.resource.data.matchesEnabled is bool
+          && request.resource.data.chatEnabled is bool
+          && request.resource.data.claimsEnabled is bool
+          && request.resource.data.statusEnabled is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isOwner(userId);
+      }
+
+      // User notification inbox (server-generated, client can mark read).
+      match /notifications/{notificationId} {
+        allow get, list: if isOwner(userId);
+        allow update: if isOwner(userId)
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['read', 'readAt'])
+          && request.resource.data.read is bool
+          && request.resource.data.readAt == request.time;
+        allow create, delete: if false;
+      }
+    }
+
+    // -------------------------------
+    // LOST AND FOUND ITEMS
+    // /items/{itemId}
+    // -------------------------------
+
+    match /items/{itemId} {
+
+      // Authenticated students can view reports.
+      allow read: if isAuthenticated();
+
+      // Only authenticated users can create
+      // reports under their own UID.
+      allow create: if isAuthenticated()
+
+        && request.resource.data.keys().hasAll([
+          'itemId',
+          'ownerId',
+          'title',
+          'description',
+          'category',
+          'type',
+          'images',
+          'campusLocationId',
+          'locationName',
+          'locationArea',
+          'reportedDate',
+          'status',
+          'schemaVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+
+        && request.resource.data.keys().hasOnly([
+          'itemId',
+          'ownerId',
+          'title',
+          'description',
+          'category',
+          'type',
+          'images',
+          'campusLocationId',
+          'locationName',
+          'locationArea',
+          'latitude',
+          'longitude',
+          'reportedDate',
+          'status',
+          'schemaVersion',
+          'aiAttributes',
+          'createdAt',
+          'updatedAt'
+        ])
+
+        && request.resource.data.itemId == itemId
+        && request.resource.data.ownerId == request.auth.uid
+
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 2000
+
+        && validCategory(request.resource.data.category)
+        && validItemType(request.resource.data.type)
+        && validInitialStatus(request.resource.data.status)
+
+        && request.resource.data.images is list
+        && request.resource.data.campusLocationId is string
+        && request.resource.data.locationName is string
+        && request.resource.data.locationArea is string
+
+        && (!('latitude' in request.resource.data) || request.resource.data.latitude == null || request.resource.data.latitude is number)
+        && (!('longitude' in request.resource.data) || request.resource.data.longitude == null || request.resource.data.longitude is number)
+
+        && request.resource.data.reportedDate is int
+        && request.resource.data.schemaVersion == 1
+
+        // AI metadata must be populated by trusted backend code.
+        && (!('aiAttributes' in request.resource.data) || request.resource.data.aiAttributes == null)
+
+        // Server-generated timestamps.
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Only the original owner can update a report.
+      allow update: if isOwner(resource.data.ownerId)
+
+        // Ownership and identity cannot change.
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.itemId == resource.data.itemId
+
+        // AI attributes and ownership fields cannot be modified
+        // by ordinary Android clients.
+        && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'title',
+              'description',
+              'category',
+              'campusLocationId',
+              'locationName',
+              'locationArea',
+              'latitude',
+              'longitude',
+              'reportedDate',
+              'status',
+              'updatedAt'
+            ])
+
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 2000
+
+        && validCategory(request.resource.data.category)
+        && request.resource.data.reportedDate is int
+
+        && statusUnchangedOrValid()
+        && request.resource.data.updatedAt == request.time;
+
+      // Only the original owner can delete a report.
+      allow delete: if isOwner(resource.data.ownerId);
+
+      // Recovery timeline events are public status milestones
+      // managed exclusively by trusted Cloud Functions.
+      match /recoveryEvents/{eventId} {
+        allow get, list: if isAuthenticated();
+        allow create, update, delete: if false;
+      }
+    }
+
+    // -------------------------------
+    // ITEM CLAIMS
+    // /claims/{claimId}
+    // -------------------------------
+
+    // Only claim participants (claimant & finder) can read a claim
+    // so private verification answers remain confidential.
+    // All claim mutations happen via trusted Cloud Functions.
+    match /claims/{claimId} {
+      allow get, list: if request.auth != null
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------
+    // AI ITEM EMBEDDINGS
+    // /itemEmbeddings/{itemId}
+    // -------------------------------
+
+    // Embeddings are private backend data.
+    // Only trusted Cloud Functions using Admin SDK
+    // can access this collection.
+    match /itemEmbeddings/{itemId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------
+    // AI MATCH SUGGESTIONS
+    // /matches/{matchId}
+    // -------------------------------
+
+    // Only users participating in a match
+    // can read that match suggestion.
+    match /matches/{matchId} {
+      allow get, list: if request.auth != null
+        && request.auth.uid in resource.data.participantIds;
+
+      // Match records are created and managed
+      // exclusively by trusted Cloud Functions.
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------
+    // IN-APP CHAT CONVERSATIONS
+    // /conversations/{conversationId}
+    // -------------------------------
+
+    match /conversations/{conversationId} {
+      allow get, list: if request.auth != null
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create, delete: if false;
+
+      // Participants may only record their own read receipt timestamp.
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.participantIds
+        && request.resource.data.diff(resource.data)
+            .affectedKeys()
+            .hasOnly(['lastReadAt'])
+        && request.resource.data.lastReadAt is map
+        && request.resource.data.lastReadAt
+            .diff(resource.data.get('lastReadAt', {}))
+            .affectedKeys()
+            .hasOnly([request.auth.uid])
+        && request.resource.data.lastReadAt[request.auth.uid] == request.time;
+
+      match /messages/{messageId} {
+        allow get, list: if isAuthenticated()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+
+        allow create: if isAuthenticated()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.isReadOnly != true
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.get('blockedBy', []).size() == 0
+          && request.resource.data.keys().hasAll([
+            'messageId',
+            'senderId',
+            'text',
+            'sentAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'messageId',
+            'senderId',
+            'text',
+            'sentAt'
+          ])
+          && request.resource.data.messageId == messageId
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.sentAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // -------------------------------
+    // ABUSE REPORTS & MODERATION
+    // /abuseReports/{reportId}
+    // -------------------------------
+
+    match /abuseReports/{reportId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.reporterId == request.auth.uid || isAdmin());
+
+      allow create: if isAuthenticated()
+        && request.resource.data.keys().hasAll([
+          'reportId',
+          'reporterId',
+          'targetType',
+          'targetId',
+          'reason',
+          'details',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'reportId',
+          'reporterId',
+          'targetType',
+          'targetId',
+          'reason',
+          'details',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.targetType in ['ITEM', 'CHAT', 'CLAIM']
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() > 0
+        && request.resource.data.reportId == reportId
+        && reportId == request.auth.uid + '_' + request.resource.data.targetType + '_' + request.resource.data.targetId
+        && request.resource.data.reason in [
+          'SPAM',
+          'FAKE_CLAIM',
+          'HARASSMENT',
+          'SCAM_OR_PHISHING',
+          'INAPPROPRIATE',
+          'OTHER'
+        ]
+        && request.resource.data.details is string
+        && request.resource.data.details.size() <= 500
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // -------------------------------
+    // CAMPUS LOST & FOUND HELP DESK
+    // /campusHelpDesk/{docId}
+    // -------------------------------
+
+    match /campusHelpDesk/{docId} {
+      allow get: if isAuthenticated() && docId == 'config';
+      allow list, create, update, delete: if false;
+    }
+
+    // -------------------------------
+    // INTERNAL RATE LIMIT BUCKETS
+    // /_rateLimits/{bucketId}
+    // -------------------------------
+
+    match /_rateLimits/{bucketId} {
+      allow read, write: if false;
+    }
+  }
+}

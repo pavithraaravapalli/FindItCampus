@@ -13,6 +13,12 @@ captures/
 .externalNativeBuild/
 .cxx/
 
+# AI Agent & IDE Scaffolding
+.agents/
+.claude/
+skills-lock.json
+.artifacts/
+
 # Logs & Caches
 logs
 *.log
